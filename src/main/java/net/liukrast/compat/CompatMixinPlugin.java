@@ -15,22 +15,47 @@ import java.util.Set;
  * That mixin will only be loaded if the specified mod ID is found
  * */
 public interface CompatMixinPlugin extends IMixinConfigPlugin {
+    /**
+     * @return the mixin package received in {@link #onLoad(String)}, or {@code null} if it was not stored
+     * */
+    default String getMixinPackage() {
+        return null;
+    }
+
     @Override
     default boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        String[] pack = mixinClassName.split("/");
-        if(pack.length == 0) return true;
-        if(!pack[0].equals("compat")) return true;
-        if(pack.length == 1) throw new IllegalStateException("Mixin found " + mixinClassName + " which is in the compat package but not in any mod subfolder");
-        String id = pack[1];
+        String id = compatModId(getMixinPackage(), mixinClassName);
+        if(id == null) return true;
         if(LoadingModList.get() != null) return LoadingModList.get().getModFileById(id) != null;
-        return ModList.get().isLoaded(pack[1]);
+        return ModList.get().isLoaded(id);
+    }
+
+    /**
+     * @return the mod ID of the {@code compat} subfolder the mixin is in, or {@code null} if it is not a compat mixin
+     * */
+    static String compatModId(String mixinPackage, String mixinClassName) {
+        String name = mixinClassName.replace('/', '.');
+        if(mixinPackage != null) {
+            String prefix = mixinPackage.replace('/', '.') + ".";
+            if(name.startsWith(prefix)) name = name.substring(prefix.length());
+        }
+        String[] pack = name.split("\\.");
+        if(pack.length == 0 || !pack[0].equals("compat")) return null;
+        if(pack.length < 3) throw new IllegalStateException("Mixin found " + mixinClassName + " which is in the compat package but not in any mod subfolder");
+        return pack[1];
     }
 
     class Default implements CompatMixinPlugin {
+        private String mixinPackage;
 
         @Override
         public void onLoad(String mixinPackage) {
+            this.mixinPackage = mixinPackage;
+        }
 
+        @Override
+        public String getMixinPackage() {
+            return mixinPackage;
         }
 
         @Override

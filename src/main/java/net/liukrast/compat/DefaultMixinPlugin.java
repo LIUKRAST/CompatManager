@@ -7,9 +7,16 @@ import java.util.List;
 import java.util.Set;
 
 public class DefaultMixinPlugin implements CompatMixinPlugin {
+    private String mixinPackage;
+
     @Override
     public void onLoad(String mixinPackage) {
+        this.mixinPackage = mixinPackage;
+    }
 
+    @Override
+    public String getMixinPackage() {
+        return mixinPackage;
     }
 
     @Override
