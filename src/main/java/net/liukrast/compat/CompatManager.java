@@ -34,8 +34,9 @@ public class CompatManager {
         assert container.getEventBus() != null;
         container.getModInfo().getOwningFile().getFile().getScanResult().getAnnotatedBy(Compat.class, ElementType.TYPE)
                 .forEach(data -> {
+                    Object value = data.annotationData().get("value");
                     @SuppressWarnings("unchecked")
-                    List<String> modIds = (List<String>)data.annotationData().get("value");
+                    List<String> modIds = value instanceof String modId ? List.of(modId) : (List<String>) value;
 
                     if(modIds.stream().map(id -> LoadingModList.get().getModFileById(id)).anyMatch(Objects::isNull)) return;
                     if(!AutomaticEventSubscriber.getSides(data.annotationData().get("dist")).contains(FMLLoader.getDist())) return;
